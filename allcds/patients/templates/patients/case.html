@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><title>Case {{ case.pk }} | ALLCDS</title>
+<main>
+<a href="{% url 'patient_cases' case.patient_id %}">All cases for {{ case.patient.full_name }}</a>
+<h1>Case {{ case.pk }}</h1>
+<p>{{ case.created_at }}</p>
+{{ case.notes|linebreaks }}
+<h2>Files</h2>
+<ul>{% for file in files %}<li>{% if file.is_image %}Cell image{% else %}Document{% endif %} · <a href="{% url 'case_file' file.pk %}">{{ file.name }}</a></li>{% empty %}<li>No files uploaded.</li>{% endfor %}</ul>
+</main></html>

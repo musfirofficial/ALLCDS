@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<title>ALLCDS</title>
+<main>
+  <h1>ALLCDS</h1>
+  {% if user.is_authenticated %}
+    <p>Signed in as {{ user.username }}.</p>
+    <a href="{% url 'patient_list' %}">My patients</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+  {% else %}
+    <a href="{% url 'signup' %}">Create account</a>
+    <a href="{% url 'login' %}">Log in</a>
+  {% endif %}
+</main>
+</html>

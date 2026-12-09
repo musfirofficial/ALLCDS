@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<title>My patients | ALLCDS</title>
+<main>
+  <a href="{% url 'home' %}">Home</a>
+  <h1>My patients</h1>
+  <a href="{% url 'add_patient' %}">Add patient</a>
+  {% if patients %}
+    <table>
+      <thead><tr><th>ID</th><th>Full name</th><th>Date of birth</th></tr></thead>
+      <tbody>
+        {% for patient in patients %}
+          <tr><td>{{ patient.pk }}</td><td><a href="{% url 'patient_cases' patient.pk %}">{{ patient.full_name }}</a></td><td>{{ patient.date_of_birth }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>You haven’t added any patients yet.</p>
+  {% endif %}
+</main>
+</html>

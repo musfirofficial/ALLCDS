@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<title>{{ title }} | ALLCDS</title>
+<main>
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>{{ title }}</button>
+  </form>
+  <a href="{% url 'home' %}">Home</a>
+</main>
+</html>

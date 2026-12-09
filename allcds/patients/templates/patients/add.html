@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<title>Add patient | ALLCDS</title>
+<main>
+  <a href="{% url 'patient_list' %}">My patients</a>
+  <h1>Add patient</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Save patient</button>
+  </form>
+</main>
+</html>
