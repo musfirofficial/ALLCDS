@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Case library | ALLCDS{% endblock %}
+{% block content %}
+<div class="heading"><h1>Case library</h1><a class="action" href="{% url 'patient_list' %}">Select a patient</a></div>
+{% include "patients/search.html" with label="Search by case or patient name" %}
+<section class="panel"><ul class="rows">{% for case in cases %}<li><a href="{% url 'case_detail' case.pk %}"><strong>{{ case.title }}</strong><small>{{ case.patient.full_name }} · {{ case.collection_date|default:"Collection date unknown" }}</small></a></li>{% empty %}<li>No matching cases.</li>{% endfor %}</ul></section>
+{% endblock %}

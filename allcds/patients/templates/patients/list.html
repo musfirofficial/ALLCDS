@@ -1,10 +1,10 @@
-<!doctype html>
-<html lang="en">
-<title>My patients | ALLCDS</title>
-<main>
-  <a href="{% url 'home' %}">Home</a>
+{% extends "base.html" %}
+{% block title %}My patients | ALLCDS{% endblock %}
+{% block content %}
+  <div class="heading">
   <h1>My patients</h1>
-  <a href="{% url 'add_patient' %}">Add patient</a>
+  <a class="action" href="{% url 'add_patient' %}">+ Add patient</a></div>
+  {% include "patients/search.html" with label="Search patients by name" %}
   {% if patients %}
     <table>
       <thead><tr><th>ID</th><th>Full name</th><th>Date of birth</th></tr></thead>
@@ -15,7 +15,7 @@
       </tbody>
     </table>
   {% else %}
-    <p>You haven’t added any patients yet.</p>
+    <p>No patients found.</p>
   {% endif %}
-</main>
-</html>
+
+{% endblock %}

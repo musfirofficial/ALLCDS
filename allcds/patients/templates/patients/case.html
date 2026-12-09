@@ -1,10 +1,29 @@
-<!doctype html>
-<html lang="en"><title>Case {{ case.pk }} | ALLCDS</title>
-<main>
-<a href="{% url 'patient_cases' case.patient_id %}">All cases for {{ case.patient.full_name }}</a>
-<h1>Case {{ case.pk }}</h1>
-<p>{{ case.created_at }}</p>
+{% extends "base.html" %}
+{% block title %}Case {{ case.pk }} | ALLCDS{% endblock %}
+{% block content %}
+<a href="{% url 'patient_cases' case.patient_id %}">← {{ case.patient.full_name }}</a>
+<div class="heading"><div><h1>{{ case.title }}</h1><p>Sample collected · {{ case.collection_date|default:"Unknown" }}</p></div><div class="tools"><a class="action" href="{% url 'edit_case' case.pk %}">Edit case</a> <button type="button" onclick="window.print()">Print report</button></div></div>
+<p>Case #{{ case.pk }} · Created {{ case.created_at }}</p>
 {{ case.notes|linebreaks }}
-<h2>Files</h2>
-<ul>{% for file in files %}<li>{% if file.is_image %}Cell image{% else %}Document{% endif %} · <a href="{% url 'case_file' file.pk %}">{{ file.name }}</a></li>{% empty %}<li>No files uploaded.</li>{% endfor %}</ul>
-</main></html>
+{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+<section class="panel"><h2>Cell image report</h2>
+{% if report.total %}
+<p>{{ report.total }} uploaded · {{ report.analyzed }} analyzed · {{ report.pending }} pending · {{ report.failed }} failed</p>
+<p>Predicted cell classes: ALL ({{ report.all }}), HEM ({{ report.hem }}).</p>
+{% else %}
+<p>No cell images in this case.</p>
+{% endif %}
+{% if report.pending or report.failed %}
+<form method="post" action="{% url 'analyze_case' case.pk %}">
+  {% csrf_token %}<button>{% if report.pending %}Analyze images{% else %}Retry failed images{% endif %}</button>
+</form>
+{% endif %}
+</section><section class="panel"><h2>Files</h2>
+<ul class="gallery">{% for file in files %}<li>{% if file.is_image and file.content_type in inline_types %}<img class="preview" loading="lazy" alt="" src="{% url 'case_file' file.pk %}">{% endif %}{% if file.is_image %}Cell image{% else %}Document{% endif %} · <a href="{% url 'case_file' file.pk %}">{{ file.name }}</a>
+{% if file.is_image %}
+  {% if file.predicted_class %} · <strong class="pill">{{ file.predicted_class }}</strong> (HEM score {{ file.hem_score|floatformat:6 }}, {{ file.model_version }})
+  {% elif file.analysis_error %} · Failed: {{ file.analysis_error }}
+  {% else %} · Pending analysis{% endif %}
+{% endif %}</li>{% empty %}<li>No files uploaded.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

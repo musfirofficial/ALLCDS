@@ -1,13 +1,12 @@
-<!doctype html>
-<html lang="en"><title>Patient cases | ALLCDS</title>
-<main>
-<a href="{% url 'patient_list' %}">My patients</a>
-<h1>Cases for {{ patient.full_name }}</h1>
-<ul>{% for case in patient.cases.all %}<li><a href="{% url 'case_detail' case.pk %}">Case {{ case.pk }} · {{ case.created_at }}</a></li>{% empty %}<li>No cases yet.</li>{% endfor %}</ul>
-<h2>Create a case</h2>
-<form method="post" enctype="multipart/form-data">
-{% csrf_token %}{{ form.as_p }}
-<p>Select up to 10 MB of images and 10 MB of supporting documents per case.</p>
-<button>Create case</button>
-</form>
-</main></html>
+{% extends "base.html" %}
+{% block title %}{{ patient.full_name }} | ALLCDS{% endblock %}
+{% block content %}
+<a href="{% url 'patient_list' %}">← Patients</a>
+<div class="heading"><div><h1>{{ patient.full_name }}</h1><p>Patient #{{ patient.pk }} · Born {{ patient.date_of_birth }}</p></div><a class="action" href="#new-case">+ New case</a></div>
+<section class="panel"><h2>Cell image results over time</h2>
+<p>Share of analyzed cell images classified as ALL, by sample collection date.</p>
+<ul class="rows">{% for visit in visits %}<li><a href="{% url 'case_detail' visit.pk %}"><strong>{{ visit.title }}</strong></a>
+<small>{{ visit.collection_date|default:"Collection date unknown" }} · {{ visit.analyzed }} of {{ visit.images }} analyzed</small>
+{% if visit.analyzed %}<progress value="{{ visit.all_cells }}" max="{{ visit.analyzed }}" aria-label="Share classified as ALL"></progress> {{ visit.all_cells }}/{{ visit.analyzed }} ALL ({% widthratio visit.all_cells visit.analyzed 100 %}%){% else %}No analyzed images{% endif %}</li>{% empty %}<li>No visits yet.</li>{% endfor %}</ul></section>
+<h2 id="new-case">New case</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<p>Up to 10 MB per file group.</p><button>Create case</button></form>
+{% endblock %}

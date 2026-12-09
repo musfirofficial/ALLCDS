@@ -1,15 +1,19 @@
-<!doctype html>
-<html lang="en">
-<title>ALLCDS</title>
-<main>
-  <h1>ALLCDS</h1>
-  {% if user.is_authenticated %}
-    <p>Signed in as {{ user.username }}.</p>
-    <a href="{% url 'patient_list' %}">My patients</a>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
-  {% else %}
-    <a href="{% url 'signup' %}">Create account</a>
-    <a href="{% url 'login' %}">Log in</a>
-  {% endif %}
-</main>
-</html>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard | ALLCDS{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}
+<div class="heading"><div><h1>Dashboard</h1><p>Signed in as {{ user.username }}</p></div><a class="action" href="{% url 'add_patient' %}">+ Add patient</a></div>
+<dl class="cards">
+<div><dt>Patients</dt><dd>{{ patient_count }}</dd></div><div><dt>Cases</dt><dd>{{ case_count }}</dd></div>
+<div><dt>Awaiting analysis</dt><dd>{{ pending_count }}</dd></div><div><dt>Completed reports</dt><dd>{{ report_count }}</dd></div>
+</dl>
+<div class="columns">
+{% include "user/case_queue.html" with title="Awaiting analysis" entries=pending_cases empty="No cases awaiting analysis." %}
+{% include "user/case_queue.html" with title="Recent reports" entries=reports empty="Completed reports will appear here." %}
+</div>
+{% else %}
+<section class="welcome"><figure><img src="{% static 'user/sample-cell.bmp' %}" alt="Microscope image of a sample cell"><figcaption>Sample cell · C-NMC</figcaption></figure><h1>Patient workspace</h1><p>Manage patients, analyze cell images, and review case reports.</p>
+<a class="action" href="{% url 'login' %}">Log in</a> <a href="{% url 'signup' %}">Create account</a></section>
+{% endif %}
+{% endblock %}

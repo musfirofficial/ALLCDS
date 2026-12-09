@@ -1,0 +1,3 @@
+<section class="panel"><h2>{{ title }}</h2>
+<ul class="rows">{% for case in entries %}<li><a href="{% url 'case_detail' case.pk %}"><strong>{{ case.patient.full_name }}</strong><small>{{ case.title }} · {{ case.collection_date|default:"Undated" }}</small></a></li>
+{% empty %}<li class="empty">{{ empty }}</li>{% endfor %}</ul></section>

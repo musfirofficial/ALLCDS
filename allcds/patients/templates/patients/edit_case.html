@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ case.title }} | ALLCDS{% endblock %}
+{% block content %}
+<a href="{% url 'case_detail' case.pk %}">← {{ case.title }}</a>
+<h1>Edit case</h1><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}
+<p>New uploads are added to this case. Limit 10 MB per file group.</p><button>Save changes</button></form>
+{% endblock %}

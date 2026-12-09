@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "musfirofficial", email = "musfirofficial@users.noreply.github.com" }
+    { name = "musfirofficial" }
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -14,6 +14,12 @@ dependencies = [
 
 [project.scripts]
 allcds = "allcds:main"
+
+[project.optional-dependencies]
+inference = [
+    "numpy<2 ; python_full_version == '3.11.*'",
+    "tensorflow-cpu==2.14.0 ; python_full_version == '3.11.*'",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
