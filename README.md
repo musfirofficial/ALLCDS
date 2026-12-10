@@ -1,28 +1,50 @@
 # ALLCDS
 
-## Classify a cell image
+ALLCDS is a local workspace for reviewing microscope images of blood cells. You can open a case for a patient, upload a set of images, and see how the model classified each cell. Each visit has its own report, so you can return to an earlier sample and inspect the images behind its results.
 
-From the repository root, use the project's Python 3.11 environment and the optional CPU inference dependencies.
+## Run it locally
+
+Use Python 3.11 and uv. From the repository root, run these commands to create the SQLite tables and start Django with the CPU version of TensorFlow.
+
+```sh
+uv run --python 3.11 --extra inference python allcds/manage.py migrate
+uv run --python 3.11 --extra inference python allcds/manage.py runserver
+```
+
+Open [ALLCDS on localhost](http://127.0.0.1:8000/) and create an account. Each account has its own patients, cases, and files.
+
+## Try a case
+
+1. Open **Patients**, add a fictional patient, and select their name.
+2. Choose **New case**, give the visit a name, and select the date the sample was collected.
+3. Select one or more files under **Images** and click **Create case**. For a first run, use [this sample cell](inference/examples/UID_11_10_1_all.bmp). You can also attach supporting documents.
+4. Open the report. Cells are numbered in upload order, starting at `cell01` for each case. Hover over a dot in the score plot to see its cell number, predicted class, and score. The adjacent chart shows the percentage of analyzed images in each class.
+
+The model gives each image a HEM score between 0 and 1. A score above 0.5 gives the HEM label. A score at or below 0.5 gives the ALL label. The patient history shows how the share of submitted images classified as ALL varies between visits. These are image-level predictions. Clinical interpretation requires separate evidence.
+
+## Work with the model
+
+To classify a single image from the terminal, run:
 
 ```sh
 uv run --extra inference python inference/classify.py inference/examples/UID_11_10_1_all.bmp
 ```
 
-Replace the example path with a single BMP, PNG, or JPEG cell image. The command resizes it to 180 × 180 RGB pixels. The SavedModel includes its own pixel rescaling layer. The printed score is for the HEM class. Scores above 0.5 produce HEM and all other scores produce ALL.
+The classifier resizes the image to 180 × 180 RGB pixels and loads the bundled Keras model. To evaluate it, put independently labeled images from held-out patients in two folders named `all/` and `hem/` under one directory. The evaluation command reports a confusion matrix, accuracy, sensitivity, and specificity.
 
-The saved model and example image come from the original application on the master branch.
+```sh
+uv run --extra inference python inference/evaluate.py /path/to/evaluation
+```
 
-## Evaluate the classifier
+## Storage and tests
 
-Use a held-out dataset whose patients were excluded from training and model selection.
-Place images in two folders named `all` and `hem` under the evaluation directory.
-Run `uv run --extra inference python inference/evaluate.py /path/to/evaluation`.
-The output counts both types of classification error and reports image-level accuracy, sensitivity, and specificity.
-Sample images can verify the command. A performance estimate requires independently established labels and split provenance.
+Back up `allcds/db.sqlite3` and `allcds/private_uploads/` together. SQLite holds the patient and case records, scores, file paths, and supporting documents. The uploads directory holds the cell images. Django checks ownership when serving a case or file.
 
-## Run the dashboard
+Run the Django tests from the directory containing `manage.py`:
 
-Run `uv run --extra inference python allcds/manage.py migrate`, then
-`uv run --extra inference python allcds/manage.py runserver`. Sign in to see your dashboard.
-A completed case has at least one cell image and a saved score for every image.
-Cases with pending or failed images count as awaiting successful analysis. A documents-only case contributes to total cases.
+```sh
+cd allcds
+uv run python manage.py test
+```
+
+For a short overview of the workflow and architecture, see [the use case](usecase.md).

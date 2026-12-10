@@ -1,29 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Case {{ case.pk }} | ALLCDS{% endblock %}
+{% load static %}
+{% block title %}{{ case.title }} | ALLCDS{% endblock %}
 {% block content %}
-<a href="{% url 'patient_cases' case.patient_id %}">← {{ case.patient.full_name }}</a>
-<div class="heading"><div><h1>{{ case.title }}</h1><p>Sample collected · {{ case.collection_date|default:"Unknown" }}</p></div><div class="tools"><a class="action" href="{% url 'edit_case' case.pk %}">Edit case</a> <button type="button" onclick="window.print()">Print report</button></div></div>
-<p>Case #{{ case.pk }} · Created {{ case.created_at }}</p>
-{{ case.notes|linebreaks }}
-{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
-<section class="panel"><h2>Cell image report</h2>
-{% if report.total %}
-<p>{{ report.total }} uploaded · {{ report.analyzed }} analyzed · {{ report.pending }} pending · {{ report.failed }} failed</p>
-<p>Predicted cell classes: ALL ({{ report.all }}), HEM ({{ report.hem }}).</p>
-{% else %}
-<p>No cell images in this case.</p>
-{% endif %}
-{% if report.pending or report.failed %}
-<form method="post" action="{% url 'analyze_case' case.pk %}">
-  {% csrf_token %}<button>{% if report.pending %}Analyze images{% else %}Retry failed images{% endif %}</button>
-</form>
-{% endif %}
-</section><section class="panel"><h2>Files</h2>
-<ul class="gallery">{% for file in files %}<li>{% if file.is_image and file.content_type in inline_types %}<img class="preview" loading="lazy" alt="" src="{% url 'case_file' file.pk %}">{% endif %}{% if file.is_image %}Cell image{% else %}Document{% endif %} · <a href="{% url 'case_file' file.pk %}">{{ file.name }}</a>
-{% if file.is_image %}
-  {% if file.predicted_class %} · <strong class="pill">{{ file.predicted_class }}</strong> (HEM score {{ file.hem_score|floatformat:6 }}, {{ file.model_version }})
-  {% elif file.analysis_error %} · Failed: {{ file.analysis_error }}
-  {% else %} · Pending analysis{% endif %}
-{% endif %}</li>{% empty %}<li>No files uploaded.</li>{% endfor %}</ul>
+<a class="crumb" href="{% url 'patient_cases' case.patient_id %}">← {{ case.patient.full_name }}</a>
+<section class="report-head">
+<div><small>CASE REPORT · #{{ case.pk }}</small><h1>{{ case.title }}</h1>
+<p>{{ case.patient.full_name }} &nbsp; / &nbsp; Collected {{ case.collection_date|default:"—" }}</p></div>
+<div class="tools"><a class="action" href="{% url 'edit_case' case.pk %}">Edit case</a><button type="button" onclick="window.print()">Print report</button><a class="delete-link" href="{% url 'delete_case' case.pk %}">Delete case</a></div>
 </section>
+{% if case.notes %}<p class="case-note">{{ case.notes|linebreaksbr }}</p>{% endif %}
+{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+<div class="report-status"><strong>Cell image report</strong><span>{{ report.total }} uploaded · {{ report.analyzed }} analyzed · {{ report.pending }} pending · {{ report.failed }} failed</span>
+{% if report.pending or report.failed %}<form method="post" action="{% url 'analyze_case' case.pk %}">{% csrf_token %}<button>{% if report.pending %}Analyze images{% else %}Retry failed images{% endif %}</button></form>{% endif %}</div>
+<div class="chart-grid"><section class="panel chart"><h2>Individual cell scores</h2><p>HEM score per image · dashed line at the 0.5 threshold</p>
+{% if score_plot %}<div class="scatter" aria-label="Individual cell scores">{{ score_plot|safe }}<output class="dot-tip" hidden></output></div>{% else %}<div class="chart-empty">Scores appear after image analysis.</div>{% endif %}</section>
+<section class="panel chart"><h2>Cell type distribution</h2><p>Percentage of analyzed images</p>
+{% if report.analyzed %}<img class="donut" src="{% url 'case_chart' case.pk 'composition' %}" alt="Predicted cell classes: ALL ({{ report.all }}), HEM ({{ report.hem }}).">
+<div class="legend"><span>ALL · {% widthratio report.all report.analyzed 100 %}%</span><span>HEM · {% widthratio report.hem report.analyzed 100 %}%</span></div>
+{% else %}<div class="chart-empty">No classified cells yet.</div>{% endif %}</section></div>
+<section class="panel"><h2>Cell images and documents</h2>
+<ul class="file-list">{% for file in files %}
+<li id="{{ file.cell_label|default:file.pk }}" data-score="{{ file.hem_score|floatformat:6 }}" data-label="{{ file.predicted_class }}">
+{% if file.is_image and file.content_type in inline_types %}<a class="mini-image" href="{% url 'case_file' file.pk %}"><img loading="lazy" alt="Open {{ file.cell_label }}" src="{% url 'case_file' file.pk %}"></a>{% endif %}
+<div class="file-title"><a href="{% url 'case_file' file.pk %}">{% if file.is_image %}{{ file.cell_label }}{% else %}{{ file.name }}{% endif %}</a>
+{% if file.is_image %}<small>{{ file.name }}</small>{% endif %}</div>
+{% if file.is_image %}{% if file.predicted_class %}<span class="pill {{ file.predicted_class }}">{{ file.predicted_class }}</span><div class="score"><small>HEM score</small>{{ file.hem_score|floatformat:6 }}</div>
+{% elif file.analysis_error %}<small>Failed · {{ file.analysis_error }}</small>{% else %}<small>Pending analysis</small>{% endif %}
+<details><summary>Details</summary><small>Saved path · {{ file.image_path.name }}</small>{% if file.model_version %}<small>Model · {{ file.model_version }}</small>{% endif %}</details>{% endif %}
+</li>{% empty %}<li>No uploads yet.</li>{% endfor %}</ul></section>
+<script defer src="{% static 'user/scatter.js' %}"></script>
 {% endblock %}

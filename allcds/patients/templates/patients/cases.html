@@ -3,6 +3,8 @@
 {% block content %}
 <a href="{% url 'patient_list' %}">← Patients</a>
 <div class="heading"><div><h1>{{ patient.full_name }}</h1><p>Patient #{{ patient.pk }} · Born {{ patient.date_of_birth }}</p></div><a class="action" href="#new-case">+ New case</a></div>
+<details class="panel patient-info"><summary>Patient details</summary><a href="{% url 'edit_patient' patient.pk %}">Edit patient details</a> · <a class="delete-link" href="{% url 'delete_patient' patient.pk %}">Delete patient</a><dl>
+<dt>Reference</dt><dd>{{ patient.patient_reference|default:"—" }}</dd><dt>Referring clinician</dt><dd>{{ patient.referring_clinician|default:"—" }}</dd><dt>Phone</dt><dd>{{ patient.phone|default:"—" }}</dd><dt>Email</dt><dd>{{ patient.email|default:"—" }}</dd></dl></details>
 <section class="panel"><h2>Cell image results over time</h2>
 <p>Share of analyzed cell images classified as ALL, by sample collection date.</p>
 <ul class="rows">{% for visit in visits %}<li><a href="{% url 'case_detail' visit.pk %}"><strong>{{ visit.title }}</strong></a>

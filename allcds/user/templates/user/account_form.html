@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} | ALLCDS{% endblock %}
 {% block content %}
-  <section class="auth"><h1>{{ title }}</h1>
+<section class="auth">
+  <div class="brand auth-logo"><i aria-hidden="true"></i>ALLCDS</div>
+  <h1>{{ title }}</h1>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button>{{ title }}</button>
   </form>
-  <a href="{% url 'home' %}">Home</a></section>
-
+  {% if request.resolver_match.url_name == "login" %}
+    <p>New to ALLCDS? <a href="{% url 'signup' %}">Create account</a></p>
+  {% else %}
+    <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  {% endif %}
+</section>
 {% endblock %}

@@ -34,3 +34,21 @@ class PatientTests(TestCase):
         })
         self.assertIn("date_of_birth", response.context["form"].errors)
         self.assertFalse(Patient.objects.exists())
+
+    def test_patient_contact_fields_and_private_edit(self):
+        users = get_user_model().objects
+        owner = users.create_user(username="profile-owner")
+        other = users.create_user(username="profile-other")
+        self.client.force_login(owner)
+        data = {"full_name": "Example Person", "date_of_birth": "1999-04-07",
+                "patient_reference": "REF-21", "phone": "01234", "email": "demo@example.com",
+                "referring_clinician": "Dr Example"}
+        self.client.post(reverse("add_patient"), data)
+        patient = Patient.objects.get(created_by=owner)
+        url = reverse("edit_patient", args=[patient.pk])
+        data["phone"] = "04567"
+        response = self.client.post(url, data, follow=True)
+        self.assertContains(response, "04567")
+        self.assertContains(response, "REF-21")
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(url, data).status_code, 404)

@@ -1,8 +1,6 @@
 {% extends "base.html" %}
-{% load static %}
 {% block title %}Dashboard | ALLCDS{% endblock %}
 {% block content %}
-{% if user.is_authenticated %}
 <div class="heading"><div><h1>Dashboard</h1><p>Signed in as {{ user.username }}</p></div><a class="action" href="{% url 'add_patient' %}">+ Add patient</a></div>
 <dl class="cards">
 <div><dt>Patients</dt><dd>{{ patient_count }}</dd></div><div><dt>Cases</dt><dd>{{ case_count }}</dd></div>
@@ -12,8 +10,4 @@
 {% include "user/case_queue.html" with title="Awaiting analysis" entries=pending_cases empty="No cases awaiting analysis." %}
 {% include "user/case_queue.html" with title="Recent reports" entries=reports empty="Completed reports will appear here." %}
 </div>
-{% else %}
-<section class="welcome"><figure><img src="{% static 'user/sample-cell.bmp' %}" alt="Microscope image of a sample cell"><figcaption>Sample cell · C-NMC</figcaption></figure><h1>Patient workspace</h1><p>Manage patients, analyze cell images, and review case reports.</p>
-<a class="action" href="{% url 'login' %}">Log in</a> <a href="{% url 'signup' %}">Create account</a></section>
-{% endif %}
 {% endblock %}

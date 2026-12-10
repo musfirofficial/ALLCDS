@@ -12,6 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
 
+from .charts import interactive_scores
 from .models import Case, CaseFile, Patient
 
 
@@ -47,13 +48,17 @@ class CaseForm(forms.Form):
 
 
 def save_uploads(case, form):
+    image_ids = []
     for field in ("images", "documents"):
         for upload in form.cleaned_data[field]:
             is_image = field == "images"
             upload.seek(0)
-            CaseFile.objects.create(case=case, name=upload.name, is_image=is_image,
+            file = CaseFile.objects.create(case=case, name=upload.name, is_image=is_image,
                                     content_type=upload.content_type if is_image else "application/octet-stream",
                                     content=upload.read())
+            if is_image:
+                image_ids.append(file.pk)
+    return image_ids
 
 
 @login_required(login_url="login")
@@ -63,7 +68,9 @@ def patient_cases(request, patient_id):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             case = Case.objects.create(patient=patient, **{key: form.cleaned_data[key] for key in ("name", "collection_date", "notes")})
-            save_uploads(case, form)
+            image_ids = save_uploads(case, form)
+        if image_ids:
+            score_pending(request, case.files.filter(pk__in=image_ids))
         return redirect("case_detail", case.pk)
     visits = patient.cases.annotate(
         analyzed=Count("files", filter=Q(files__is_image=True, files__hem_score__isnull=False)),
@@ -86,14 +93,14 @@ def case_detail(request, pk):
         "total": len(images), "analyzed": analyzed, "failed": failed,
         "pending": len(images) - analyzed - failed, "all": all_count, "hem": hem_count,
     }
-    return render(request, "patients/case.html", {"case": case, "files": files, "report": report, "inline_types": INLINE_TYPES})
+    return render(request, "patients/case.html", {"case": case, "files": files, "report": report, "inline_types": INLINE_TYPES, "score_plot": interactive_scores(images)})
 
 
 @login_required(login_url="login")
 def case_file(request, pk):
     file = get_object_or_404(CaseFile, pk=pk, case__patient__created_by=request.user)
     inline = file.is_image and file.content_type in INLINE_TYPES
-    response = HttpResponse(file.content, content_type=file.content_type if inline else "application/octet-stream")
+    response = HttpResponse(file.image_bytes(), content_type=file.content_type if inline else "application/octet-stream")
     response["Content-Disposition"] = content_disposition_header(not inline, file.name)
     response["Cache-Control"] = "private, no-store"
     response["Content-Security-Policy"] = "sandbox"
@@ -105,9 +112,14 @@ def case_file(request, pk):
 def analyze_case(request, pk):
     case = get_object_or_404(Case, pk=pk, patient__created_by=request.user)
     pending = case.files.filter(is_image=True, hem_score__isnull=True)
+    score_pending(request, pending)
+    return redirect("case_detail", case.pk)
+
+
+def score_pending(request, pending):
     for image in pending.iterator(chunk_size=1):
         try:
-            score, label = predict_bytes(image.content)
+            score, label = predict_bytes(image.image_bytes())
         except (ImportError, OSError):
             messages.error(request, "Model unavailable. Start Django with the inference extra and check the model files.")
             break
@@ -116,7 +128,6 @@ def analyze_case(request, pk):
         else:
             pending.filter(pk=image.pk).update(hem_score=score, predicted_class=label,
                                                model_version=MODEL_VERSION, analysis_error="")
-    return redirect("case_detail", case.pk)
 
 @login_required(login_url="login")
 def edit_case(request, pk):
@@ -129,7 +140,9 @@ def edit_case(request, pk):
             for key in fields:
                 setattr(case, key, form.cleaned_data[key])
             case.save(update_fields=fields)
-            save_uploads(case, form)
+            image_ids = save_uploads(case, form)
+        if image_ids:
+            score_pending(request, case.files.filter(pk__in=image_ids))
         return redirect("case_detail", case.pk)
     return render(request, "patients/edit_case.html", {"case": case, "form": form})
 

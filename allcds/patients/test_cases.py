@@ -1,16 +1,25 @@
 from io import BytesIO
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from PIL import Image
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Case, Patient
 
 
 class CaseAccessTests(TestCase):
-    def test_private_case_uploads(self):
+    def setUp(self):
+        super().setUp()
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.enterContext(override_settings(MEDIA_ROOT=directory.name))
+
+    @patch("patients.cases.predict_bytes", return_value=(0.125, "ALL"))
+    def test_private_case_uploads(self, predict):
         users = get_user_model().objects
         owner = users.create_user(username="owner")
         other = users.create_user(username="other")
@@ -27,6 +36,16 @@ class CaseAccessTests(TestCase):
         self.assertContains(response, "report.txt")
         case = Case.objects.get()
         self.assertEqual(case.files.count(), 3)
+        cells = list(case.files.filter(is_image=True).order_by("cell_number"))
+        self.assertEqual([cell.cell_label for cell in cells], ["cell01", "cell02"])
+        self.assertEqual([cell.hem_score for cell in cells], [0.125, 0.125])
+        self.assertTrue(all(cell.image_path.storage.exists(cell.image_path.name) for cell in cells))
+        response = self.client.post(reverse("edit_case", args=[case.pk]), {
+            "images": SimpleUploadedFile("third.png", image.getvalue())
+        }, follow=True)
+        files["third.png"] = image.getvalue()
+        self.assertContains(response, "cell03")
+        self.assertEqual(predict.call_count, 3)
         for file in case.files.all():
             url = reverse("case_file", args=[file.pk])
             self.assertEqual(self.client.get(url).content, files[file.name])
@@ -105,3 +124,50 @@ class CaseAccessTests(TestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.post(edit, {"name": "Override"}).status_code, 404)
         self.assertNotContains(self.client.get(reverse("case_library")), "Follow-up")
+
+    def test_private_case_charts(self):
+        users = get_user_model().objects
+        owner = users.create_user(username="chart-owner")
+        other = users.create_user(username="chart-other")
+        patient = Patient.objects.create(full_name="Sample", date_of_birth="2000-01-01", created_by=owner)
+        case = Case.objects.create(patient=patient)
+        self.client.force_login(owner)
+        for kind in ("scores", "composition"):
+            url = reverse("case_chart", args=[case.pk, kind])
+            self.assertEqual(self.client.get(url).status_code, 404)
+        for label, score in [("ALL", 0.1), ("ALL", 0.5), ("HEM", 0.9)]:
+            case.files.create(name="sample.png", is_image=True, content=b"", hem_score=score, predicted_class=label)
+        report = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertContains(report, "ALL · 67%")
+        self.assertContains(report, "HEM · 33%")
+        for kind in ("scores", "composition"):
+            url = reverse("case_chart", args=[case.pk, kind])
+            self.client.force_login(owner)
+            response = self.client.get(url)
+            self.assertEqual(response["Content-Type"], "image/png")
+            self.assertTrue(response.content.startswith(b"\x89PNG"))
+            self.client.force_login(other)
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_owner_can_confirm_case_then_patient_deletion(self):
+        owner = get_user_model().objects.create_user(username="record-owner")
+        other = get_user_model().objects.create_user(username="other-owner")
+        patient = Patient.objects.create(full_name="Test", date_of_birth="2000-01-01", created_by=owner)
+        first = Case.objects.create(patient=patient, name="First visit")
+        second = Case.objects.create(patient=patient, name="Second visit")
+        for case, route, record in [(first, "delete_case", first), (second, "delete_patient", patient)]:
+            image = case.files.create(name="cell.bmp", content=b"demo", is_image=True, content_type="image/bmp")
+            path = image.image_path
+            url = reverse(route, args=[record.pk])
+            self.client.force_login(other)
+            self.assertEqual(self.client.post(url).status_code, 404)
+            self.client.force_login(owner)
+            self.assertContains(self.client.get(url), "Cancel")
+            self.assertTrue(path.storage.exists(path.name))
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.client.post(url).status_code, 302)
+            self.assertFalse(path.storage.exists(path.name))
+            self.assertFalse(Case.objects.filter(pk=case.pk).exists())
+            if route == "delete_case":
+                self.assertTrue(Case.objects.filter(pk=second.pk).exists())
+        self.assertFalse(Patient.objects.filter(pk=patient.pk).exists())

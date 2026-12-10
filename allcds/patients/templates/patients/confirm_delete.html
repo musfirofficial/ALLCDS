@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ kind }} | ALLCDS{% endblock %}
+{% block content %}
+<section class="panel confirmation">
+  <h1>Delete {{ kind }}?</h1>
+  <p>Deleting <strong>{{ name }}</strong> permanently removes {% if kind == "patient" %}this patient and their {{ cases }} case{{ cases|pluralize }}, including all{% else %}this case and its{% endif %} images, documents, and analysis results.</p>
+  <form method="post" class="tools">
+    {% csrf_token %}
+    <a class="action secondary" href="{{ cancel_url }}">Cancel</a>
+    <button class="danger" type="submit">Delete {{ kind }}</button>
+  </form>
+</section>
+{% endblock %}

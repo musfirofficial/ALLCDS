@@ -2,3 +2,7 @@
 __pycache__/
 *.py[cod]
 db.sqlite3*
+
+private_uploads/
+
+.mysql-password
