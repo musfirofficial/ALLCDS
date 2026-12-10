@@ -2,10 +2,13 @@
 
 ALLCDS is a local workspace for reviewing microscope images of blood cells. You can open a case for a patient, upload a set of images, and see how the model classified each cell. Each visit has its own report, so you can return to an earlier sample and inspect the images behind its results.
 
-
-Demo: https://github.com/user-attachments/assets/ba6e21a2-15cc-4800-93c8-b910e865de62
-
-
+<p align="center">
+  <a href="YOUR_FULL_VIDEO_LINK" target="_blank">
+    <img src="https://github.com/user-attachments/assets/f402bef6-d91a-4ad7-9319-0eeb94d03fa3" alt="App Demo Preview" />
+  </a>
+  <br>
+  <em>▶️ <a href="https://github.com/user-attachments/assets/ba6e21a2-15cc-4800-93c8-b910e865de62" target="_blank">Click preview to watch the full 45s HD walkthrough</a></em>
+</p>
 
 ## Run it locally
 
