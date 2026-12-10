@@ -52,4 +52,4 @@ cd allcds
 uv run python manage.py test
 ```
 
-For a short overview of the workflow and architecture, see [the use case](usecase.md).
+For a short overview of the workflow and architecture, see [the use case](USECASE.md).
