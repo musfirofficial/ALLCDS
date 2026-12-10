@@ -1,6 +1,8 @@
-# ALLCDS
+<h1 align='center'>Acute lymphoblastic leukemia Diagnosis System (ALLCDS)</h1>
 
 ALLCDS is a local workspace for reviewing microscope images of blood cells. You can open a case for a patient, upload a set of images, and see how the model classified each cell. Each visit has its own report, so you can return to an earlier sample and inspect the images behind its results.
+
+<video controls src="demo/ALLCDS.mp4" title="Demo"></video>
 
 ## Run it locally
 
